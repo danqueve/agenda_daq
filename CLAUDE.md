@@ -58,6 +58,15 @@ Producción: base `c2881399_credit`, usuario `c2881399_agendasas` (clave solo en
 - Cobrador: se guarda al elegir un cliente de SAS (Nueva consulta, Nuevo compromiso) y al vincular (botón y
   cron); se muestra en las tarjetas de compromiso, el Calendario, Pagos › Agenda, «Registrar pago» y la ficha.
 
+## Cobradores y planilla impresa
+Pagos › Cobradores agrupa los compromisos por quién los cobra (`app/cobradores.php`, `api/cobradores.php`,
+`assets/js/cobradores.js`): lo pendiente y lo gestionado en el período (Hoy y vencidos por defecto).
+- Cobrador de un compromiso: `compromisos.cobrador_nombre` (asignado a mano, migración `010_compromisos_cobrador.sql`)
+  o, si es NULL, el del cliente. En SQL siempre con `COMPROMISO_COBRADOR_SQL`, nunca `k.cobrador_nombre` solo.
+- El asignado a mano pasa al saldo y a la reprogramación. Elegir el mismo del cliente guarda NULL, para seguir a SAS.
+- `planilla.php` imprime una hoja A4 por cobrador, con espacio para lo cobrado, observaciones y firmas
+  (`app/vistas/parciales/planilla_cobrador.php`, `assets/css/planilla.css`).
+
 ## Diseño
 Tema **Astryx neutral, opción 1b «Cola y detalle»** (noviembre 2026): fondo gris claro, superficies blancas con
 borde suave, acción principal negra, estados en chips pastel, tipografía Figtree (local en `assets/vendor/fonts/`).
@@ -87,6 +96,7 @@ agenda_daq/
 ├── index.php            # cascarón de la app (requiere login): sesión, <head>, navegación y los require
 │                        #   de app/vistas/
 ├── login.php / logout.php
+├── planilla.php         # planilla de cobranza para imprimir, una hoja por cobrador
 ├── manifest.webmanifest
 ├── sw.js                # service worker (en la raíz para tener scope completo)
 ├── api/                 # endpoints JSON (compromisos, contactos, agenda, panel, seguimientos, notas,

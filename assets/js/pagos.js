@@ -27,7 +27,7 @@ function pagosModule() {
         badgePagos: 0,
         pagosSolicitud: 0,
 
-        // Vistas (Agenda, Tabla, Tarjetas), fechas, "Cargó" y orden de la tabla
+        // Vistas (Agenda, Tabla, Tarjetas, Cobradores), fechas, "Cargó" y orden de la tabla
         vistaPagos: 'agenda',
         pagosAncho: true,
         rangosPagos: [
@@ -70,7 +70,7 @@ function pagosModule() {
         iniciarPagos() {
             try {
                 const vista = localStorage.getItem('agenda.pagos.vista');
-                if (['agenda', 'tabla', 'tarjetas'].includes(vista)) this.vistaPagos = vista;
+                if (['agenda', 'tabla', 'tarjetas', 'cobradores'].includes(vista)) this.vistaPagos = vista;
             } catch (error) {
                 // Sin almacenamiento (ventana privada, etc.): queda la vista por defecto.
             }
@@ -108,6 +108,8 @@ function pagosModule() {
 
         async cargarPagos(reiniciar = false) {
             if (this.cargandoPagos && !reiniciar) return;
+            // Toda recarga de Pagos (al entrar, al registrar un pago…) actualiza también los grupos por cobrador.
+            if (reiniciar && this.vistaPagos === 'cobradores') this.cargarCobradores();
             // Una carga nueva reemplaza a la que esté en curso: la respuesta vieja se descarta.
             const solicitud = ++this.pagosSolicitud;
             if (reiniciar) {
@@ -538,7 +540,8 @@ function pagosModule() {
         compromisoFormVacio() {
             return {
                 id: null, monto: '', concepto: '', cuota: '', fecha_compromiso: '', nota: '', nombre: '', celular: '',
-                dni: '', sas_cliente_id: null, cobrador_nombre: null,
+                // cobrador_nombre es el del cliente (SAS); cobrador, el elegido solo para este compromiso ('' = el del cliente).
+                dni: '', sas_cliente_id: null, cobrador_nombre: null, cobrador: '', cobrador_otro: '',
             };
         },
 
@@ -546,12 +549,13 @@ function pagosModule() {
             this.pagosVolverAFicha = this.sheetFicha;
             this.compromisoModo = 'nuevo';
             this.compromisoForm = this.compromisoFormVacio();
-            this.compromisoContacto = contacto ? { id: contacto.id, nombre: contacto.nombre } : null;
+            this.compromisoContacto = contacto ? { id: contacto.id, nombre: contacto.nombre, cobrador_nombre: contacto.cobrador_nombre } : null;
             this.compromisoContactoNuevo = false;
             this.compromisoBusqueda = '';
             this.compromisoResultados = [];
             this.compromisoSasResultados = [];
             this.compromisoSasMensaje = '';
+            this.cargarNombresCobradores();
             this.sheetFicha = false;
             this.sheetCompromiso = true;
             this.refrescarIconos();
@@ -563,8 +567,13 @@ function pagosModule() {
             this.compromisoForm = {
                 ...this.compromisoFormVacio(), id: pago.id, monto: String(Number(pago.monto)), concepto: pago.concepto || '',
                 nota: pago.nota || '', fecha_compromiso: pago.fecha_compromiso.replace(' ', 'T').slice(0, 16),
+                cobrador: pago.cobrador_propio || '',
             };
-            this.compromisoContacto = { id: pago.contacto_id, nombre: pago.contacto_nombre || this.contactoActual?.nombre || '' };
+            this.compromisoContacto = {
+                id: pago.contacto_id, nombre: pago.contacto_nombre || this.contactoActual?.nombre || '',
+                cobrador_nombre: pago.contacto_cobrador_nombre,
+            };
+            this.cargarNombresCobradores();
             this.sheetFicha = false;
             this.sheetCompromiso = true;
             this.refrescarIconos();
@@ -639,7 +648,7 @@ function pagosModule() {
         },
 
         elegirContactoCompromiso(contacto) {
-            this.compromisoContacto = { id: contacto.id, nombre: contacto.nombre };
+            this.compromisoContacto = { id: contacto.id, nombre: contacto.nombre, cobrador_nombre: contacto.cobrador_nombre };
             this.compromisoBusqueda = '';
             this.compromisoResultados = [];
         },
@@ -676,8 +685,12 @@ function pagosModule() {
                 this.mostrarHud('Elegí la fecha del pago', 'circle-alert');
                 return;
             }
+            if (form.cobrador === '@otro' && !form.cobrador_otro.trim()) {
+                this.mostrarHud('Escribí el nombre del cobrador', 'circle-alert');
+                return;
+            }
             const editando = this.compromisoModo === 'editar';
-            const payload = { monto: form.monto, concepto: this.conceptoConCuota(form.concepto, form.cuota), fecha_compromiso: form.fecha_compromiso, nota: form.nota };
+            const payload = { monto: form.monto, concepto: this.conceptoConCuota(form.concepto, form.cuota), fecha_compromiso: form.fecha_compromiso, nota: form.nota, cobrador_nombre: this.cobradorParaGuardar() };
             if (!editando) {
                 if (this.compromisoContacto) {
                     payload.contacto_id = this.compromisoContacto.id;

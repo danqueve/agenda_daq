@@ -193,6 +193,15 @@ Para sumar el estado «reprogramado», el último aviso por WhatsApp y ampliar `
 mysql -u c2881399_agenda -p c2881399_agenda < sql/migrations/007_compromisos_reprogramado_avisos.sql
 ```
 
+Para la vista Pagos › Cobradores (cobrador por compromiso), una sola vez y **antes** del `git pull` que trae ese
+código, porque las consultas de pagos ya usan la columna:
+
+```bash
+cd /home/c2881399/public_html/agenda
+sudo -u c2881399 git fetch origin
+sudo -u c2881399 git show origin/main:sql/migrations/010_compromisos_cobrador.sql | mysql c2881399_agenda
+```
+
 La tabla `compromisos` usa `ON DELETE CASCADE` hacia `contactos`: al eliminar
 un contacto también se eliminan sus compromisos de pago.
 

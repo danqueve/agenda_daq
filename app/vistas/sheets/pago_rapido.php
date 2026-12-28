@@ -50,6 +50,12 @@ declare(strict_types=1);
                         <strong>No pagó</strong><small>Queda como incumplido y baja el cumplimiento. Si avisó que paga otro día, usá Reprogramar.</small>
                     </span>
                 </button>
+                <button type="button" class="pago-rapido-opcion" @click="pagoRapidoEditar()">
+                    <i data-lucide="pencil"></i>
+                    <span>
+                        <strong>Editar compromiso</strong><small>Cambiar el monto, la fecha, el concepto o el cobrador.</small>
+                    </span>
+                </button>
                 <button type="button" class="pago-rapido-opcion" @click="pagoRapidoDetalle()">
                     <i data-lucide="square-pen"></i>
                     <span>

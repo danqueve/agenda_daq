@@ -41,6 +41,16 @@ const COMPROMISO_COLUMNAS_SQL = 'c.id, c.contacto_id, c.monto, c.concepto, c.fec
         c.fecha_resolucion, c.nota, c.origen_id, c.creado_por_nombre, c.resuelto_por_nombre, c.creado_en,
         c.ultimo_aviso_en, c.ultimo_aviso_por_nombre';
 
+/**
+ * Quién cobra un compromiso: el que se le asignó a mano o, si no, el del cliente (viene de SAS). NULL si no hay
+ * ninguno. Requiere los alias `c` (compromisos) y `k` (contactos).
+ */
+const COMPROMISO_COBRADOR_SQL = "COALESCE(NULLIF(c.cobrador_nombre, ''), NULLIF(k.cobrador_nombre, ''))";
+
+/** El cobrador que corresponde, el asignado a mano (`cobrador_propio`) y el del cliente, para poder editarlo. */
+const COMPROMISO_COBRADOR_COLUMNAS_SQL = COMPROMISO_COBRADOR_SQL . ' AS cobrador_nombre,
+        c.cobrador_nombre AS cobrador_propio, k.cobrador_nombre AS contacto_cobrador_nombre';
+
 /** Opciones fijas del campo Concepto; se suman los conceptos más usados de la base. */
 const COMPROMISO_CONCEPTOS_FIJOS = ['Cuota', 'Saldo', 'Refinanciación', 'Entrega', 'Otro'];
 
@@ -65,8 +75,9 @@ const COMPROMISO_PLANTILLAS_WHATSAPP = [
  */
 function compromisos_de_contacto(PDO $db, int $contactoId): array
 {
-    $sql = 'SELECT ' . COMPROMISO_COLUMNAS_SQL . ', ' . COMPROMISO_SITUACION_SQL . " AS situacion
-            FROM compromisos c WHERE c.contacto_id = :id
+    $sql = 'SELECT ' . COMPROMISO_COLUMNAS_SQL . ', ' . COMPROMISO_SITUACION_SQL . ' AS situacion, '
+            . COMPROMISO_COBRADOR_COLUMNAS_SQL . "
+            FROM compromisos c INNER JOIN contactos k ON k.id = c.contacto_id WHERE c.contacto_id = :id
             ORDER BY c.estado = 'pendiente' DESC,
                      IF(c.estado = 'pendiente', c.fecha_compromiso, NULL) ASC,
                      c.fecha_resolucion DESC, c.id DESC";
@@ -105,21 +116,21 @@ function compromiso_plantillas_whatsapp(PDO $db): array
 /**
  * Inserta un compromiso pendiente y devuelve su id. $autor ({id, nombre}) sirve para
  * que un compromiso reprogramado siga a nombre de quien cargó el original; sin él,
- * queda a nombre del usuario actual.
+ * queda a nombre del usuario actual. $cobrador es el asignado a mano (null = el del cliente).
  *
  * @param array{id: ?int, nombre: string}|null $autor
  */
-function compromiso_insertar(PDO $db, int $contactoId, int $centavos, string $concepto, string $fecha, ?string $nota, ?int $origenId, ?array $autor = null): int
+function compromiso_insertar(PDO $db, int $contactoId, int $centavos, string $concepto, string $fecha, ?string $nota, ?int $origenId, ?array $autor = null, ?string $cobrador = null): int
 {
     $stmt = $db->prepare(
         'INSERT INTO compromisos
-            (contacto_id, monto, concepto, fecha_compromiso, nota, origen_id, recordatorio_enviado, creado_por_usuario_id, creado_por_nombre)
+            (contacto_id, monto, concepto, fecha_compromiso, nota, cobrador_nombre, origen_id, recordatorio_enviado, creado_por_usuario_id, creado_por_nombre)
          VALUES
-            (:contacto_id, :monto, :concepto, :fecha, :nota, :origen_id, :enviado, :usuario_id, :usuario_nombre)'
+            (:contacto_id, :monto, :concepto, :fecha, :nota, :cobrador, :origen_id, :enviado, :usuario_id, :usuario_nombre)'
     );
     $stmt->execute([
         'contacto_id' => $contactoId, 'monto' => centavos_a_decimal($centavos), 'concepto' => $concepto,
-        'fecha' => $fecha, 'nota' => $nota, 'origen_id' => $origenId,
+        'fecha' => $fecha, 'nota' => $nota, 'cobrador' => $cobrador, 'origen_id' => $origenId,
         // Si la fecha ya pasó al cargarlo, no se manda un push de algo viejo.
         'enviado' => compromiso_ya_paso($fecha) ? 1 : 0,
         'usuario_id' => $autor ? $autor['id'] : usuario_actual_id(),
@@ -127,6 +138,38 @@ function compromiso_insertar(PDO $db, int $contactoId, int $centavos, string $co
     ]);
 
     return (int) $db->lastInsertId();
+}
+
+/**
+ * Cobrador elegido en el formulario. Si quedó vacío o es el mismo del cliente devuelve null: así el compromiso sigue
+ * al cobrador del cliente cuando cambia en SAS.
+ */
+function compromiso_cobrador_propio(PDO $db, array $body, int $contactoId): ?string
+{
+    $cobrador = api_nullable_string($body, 'cobrador_nombre', 100);
+    if ($cobrador === null) {
+        return null;
+    }
+    $delCliente = $db->prepare('SELECT cobrador_nombre FROM contactos WHERE id = :id');
+    $delCliente->execute(['id' => $contactoId]);
+
+    return mb_strtolower($cobrador) === mb_strtolower(trim((string) $delCliente->fetchColumn())) ? null : $cobrador;
+}
+
+/** Fecha YYYY-MM-DD del query string, o null si no vino. 422 si no es una fecha real. */
+function compromiso_fecha_filtro(string $clave): ?string
+{
+    $valor = api_string($_GET, $clave, 10);
+    if ($valor === '') {
+        return null;
+    }
+    $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', $valor);
+    $errores = DateTimeImmutable::getLastErrors();
+    if (!$fecha || ($errores !== false && ($errores['warning_count'] || $errores['error_count']))) {
+        json_response(['ok' => false, 'error' => "La fecha «{$clave}» no es válida."], 422);
+    }
+
+    return $fecha->format('Y-m-d');
 }
 
 function compromiso_fecha_obligatoria(array $body, string $clave): string

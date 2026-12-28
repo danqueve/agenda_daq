@@ -169,6 +169,21 @@ function sas_nombre_cobrador(array $fila): ?string
 }
 
 /**
+ * Cobradores que tienen clientes asignados en SAS, para elegirlos en un compromiso.
+ *
+ * @return list<string>
+ */
+function sas_cobradores(PDO $sas): array
+{
+    $filas = $sas->query(
+        'SELECT DISTINCT u.nombre AS cobrador_nombre, u.apellido AS cobrador_apellido
+         FROM ic_clientes c INNER JOIN ic_usuarios u ON u.id = c.cobrador_id'
+    )->fetchAll();
+
+    return array_values(array_filter(array_map('sas_nombre_cobrador', $filas)));
+}
+
+/**
  * Días hábiles de atraso, como los cuenta SAS (config/funciones.php): de lunes a sábado, sin
  * feriados, desde el día siguiente al vencimiento hasta hoy. 0 si todavía no venció.
  */

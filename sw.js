@@ -28,6 +28,7 @@ const CON_VERSION = [
     './assets/js/notas.js',
     './assets/js/pagos.js',
     './assets/js/pagos_rapido.js',
+    './assets/js/cobradores.js',
     './assets/js/sas.js',
     './assets/js/pwa.js',
     './assets/vendor/alpine.min.js',

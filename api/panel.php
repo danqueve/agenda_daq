@@ -41,7 +41,7 @@ $paramsCobranza = $mios ? ['f_usuario' => usuario_actual_id() ?? 0] : [];
 $stmtPagos = $db->prepare(
     'SELECT ' . COMPROMISO_COLUMNAS_SQL . ', ' . COMPROMISO_SITUACION_SQL . " AS situacion,
             k.nombre AS contacto_nombre, k.celular AS contacto_celular, k.celular_norm AS contacto_celular_norm,
-            k.sas_cliente_id AS contacto_sas_cliente_id, k.cobrador_nombre
+            k.sas_cliente_id AS contacto_sas_cliente_id, " . COMPROMISO_COBRADOR_COLUMNAS_SQL . "
      FROM compromisos c INNER JOIN contactos k ON k.id = c.contacto_id
      WHERE " . implode(' AND ', array_merge(
         ["c.estado = 'pendiente'", 'DATE(c.fecha_compromiso) <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)'],

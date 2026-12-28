@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Pantalla «Pagos»: totales, vistas Agenda / Tabla / Tarjetas, filtros y resumen por usuario. Lógica en
- * assets/js/pagos.js, pagos_rapido.js y sas.js.
+ * Pantalla «Pagos»: totales, vistas Agenda / Tabla / Tarjetas / Cobradores, filtros y resumen por usuario. Lógica en
+ * assets/js/pagos.js, pagos_rapido.js, cobradores.js y sas.js.
  */
 ?>
 <section class="screen" x-show="activo === 'pagos'">
@@ -13,7 +13,7 @@ declare(strict_types=1);
         <div class="navbar__large-row">
             <h1 class="navbar__large-title">Pagos</h1>
             <div class="navbar__acciones">
-                <label class="search-field search-field--header">
+                <label class="search-field search-field--header" x-show="vistaPagos !== 'cobradores'">
                     <i data-lucide="search"></i>
                     <input
                         type="search"
@@ -69,97 +69,100 @@ declare(strict_types=1);
                     <i data-lucide="layout-grid"></i>
                     Tarjetas
                 </button>
+                <button
+                    type="button"
+                    class="segmented__option"
+                    role="tab"
+                    :aria-selected="vistaPagosEfectiva() === 'cobradores'"
+                    @click="elegirVistaPagos('cobradores')"
+                >
+                    <i data-lucide="users"></i>
+                    Cobradores
+                </button>
             </div>
-            <a class="pagos-csv" :href="urlCsvPagos()" download><i data-lucide="download"></i>Exportar CSV</a>
+            <a
+                class="pagos-csv"
+                :href="urlCsvPagos()"
+                download
+                x-show="vistaPagos !== 'cobradores'"
+            ><i data-lucide="download"></i>Exportar CSV</a>
+            <a
+                class="pagos-csv"
+                :href="urlPlanillaCobradores()"
+                target="_blank"
+                rel="noopener"
+                x-show="vistaPagos === 'cobradores' && cobradoresDatos.grupos.length && cobradoresRangoListo()"
+                x-cloak
+            ><i data-lucide="printer"></i>Imprimir todos</a>
         </div>
-        <?php require __DIR__ . '/../parciales/pagos_filtros.php'; ?>
-        <?php require __DIR__ . '/../parciales/pagos_por_usuario.php'; ?>
-        <template x-if="vistaPagosEfectiva() === 'agenda'">
-            <div class="pagos-agenda">
-                <template x-for="grupo in gruposPagos()" :key="grupo.dia">
-                    <section class="pagos-dia" :class="`pagos-dia--${grupo.tipo}`">
-                        <header class="pagos-dia__cabecera">
-                            <h2 class="pagos-dia__titulo" x-text="grupo.titulo"></h2>
-                            <p class="pagos-dia__resumen tabular">
-                                <span x-text="cantidadPagosTexto(grupo.cantidad)"></span>
-                                <strong x-text="formatoMontoCompacto(grupo.monto)" :title="formatoMonto(grupo.monto)"></strong>
-                            </p>
-                        </header>
-                        <div class="pagos-dia__lista">
-                            <template x-for="pago in grupo.items" :key="`pf-${pago.id}`">
-                                <article class="pago-fila" :class="clasePagoFila(pago)">
-                                    <button
-                                        type="button"
-                                        class="pago-fila__persona"
-                                        @click="abrirFicha(pago.contacto_id)"
-                                    >
-                                        <span class="pago-fila__nombre" x-text="pago.contacto_nombre"></span>
-                                        <span class="pago-fila__detalle" x-text="detallePagoFila(pago)"></span>
-                                        <span
-                                            class="pago-fila__aviso"
-                                            x-show="avisoPagoTexto(pago)"
-                                            x-text="avisoPagoTexto(pago)"
-                                        ></span>
-                                    </button>
-                                    <div class="pago-fila__sas" x-show="chipSas(pago) || sugerenciaSas(pago)">
-                                        <?php require __DIR__ . '/../parciales/pago_sas.php'; ?>
-                                    </div>
-                                    <strong class="pago-fila__monto tabular" x-text="montoPagoTexto(pago)"></strong>
-                                    <span
-                                        class="chip-estado chip-estado--estado pago-fila__estado"
-                                        x-text="estadoAtrasoPago(pago)"
-                                    ></span>
-                                    <?php $variante = 'fila'; require __DIR__ . '/../parciales/pago_acciones.php'; ?>
-                                </article>
-                            </template>
-                        </div>
-                    </section>
-                </template>
+        <?php require __DIR__ . '/../parciales/pagos_cobradores.php'; ?>
+        <div x-show="vistaPagos !== 'cobradores'">
+            <?php require __DIR__ . '/../parciales/pagos_filtros.php'; ?>
+            <?php require __DIR__ . '/../parciales/pagos_por_usuario.php'; ?>
+            <template x-if="vistaPagosEfectiva() === 'agenda'">
+                <div class="pagos-agenda">
+                    <template x-for="grupo in gruposPagos()" :key="grupo.dia">
+                        <section class="pagos-dia" :class="`pagos-dia--${grupo.tipo}`">
+                            <header class="pagos-dia__cabecera">
+                                <h2 class="pagos-dia__titulo" x-text="grupo.titulo"></h2>
+                                <p class="pagos-dia__resumen tabular">
+                                    <span x-text="cantidadPagosTexto(grupo.cantidad)"></span>
+                                    <strong x-text="formatoMontoCompacto(grupo.monto)" :title="formatoMonto(grupo.monto)"></strong>
+                                </p>
+                            </header>
+                            <div class="pagos-dia__lista">
+                                <template x-for="pago in grupo.items" :key="`pf-${pago.id}`">
+                                    <?php $detalle = null; require __DIR__ . '/../parciales/pago_fila.php'; ?>
+                                </template>
+                            </div>
+                        </section>
+                    </template>
+                </div>
+            </template>
+            <?php require __DIR__ . '/../parciales/pagos_tabla.php'; ?>
+            <template x-if="vistaPagosEfectiva() === 'tarjetas'">
+                <section class="card-pastel-grid pagos-tarjetas" aria-label="Compromisos de pago">
+                    <template x-for="pago in pagos" :key="`pago-${pago.id}`">
+                        <?php $montoExpresion = 'montoPagoTexto(pago)'; require __DIR__ . '/../parciales/tarjeta_pago.php'; ?>
+                    </template>
+                </section>
+            </template>
+            <div class="empty-state" x-show="!cargandoPagos && !pagos.length && !errorPagos">
+                <i data-lucide="hand-coins"></i>
+                <p
+                    class="body-text"
+                    x-text="chipsPagos().length || filtroPagos !== 'pendientes' ? 'No encontramos compromisos con esos filtros' : 'Todavía no hay compromisos de pago'"
+                ></p>
+                <button
+                    class="empty-state__boton"
+                    type="button"
+                    @click="limpiarFiltrosPagos()"
+                    x-show="chipsPagos().length"
+                >
+                    Quitar filtros
+                </button>
+                <button
+                    class="empty-state__boton"
+                    type="button"
+                    @click="abrirCompromisoNuevo()"
+                    x-show="!chipsPagos().length && filtroPagos === 'pendientes'"
+                >
+                    Cargar compromiso
+                </button>
             </div>
-        </template>
-        <?php require __DIR__ . '/../parciales/pagos_tabla.php'; ?>
-        <template x-if="vistaPagosEfectiva() === 'tarjetas'">
-            <section class="card-pastel-grid pagos-tarjetas" aria-label="Compromisos de pago">
-                <template x-for="pago in pagos" :key="`pago-${pago.id}`">
-                    <?php $montoExpresion = 'montoPagoTexto(pago)'; require __DIR__ . '/../parciales/tarjeta_pago.php'; ?>
-                </template>
-            </section>
-        </template>
-        <div class="empty-state" x-show="!cargandoPagos && !pagos.length && !errorPagos">
-            <i data-lucide="hand-coins"></i>
             <p
-                class="body-text"
-                x-text="chipsPagos().length || filtroPagos !== 'pendientes' ? 'No encontramos compromisos con esos filtros' : 'Todavía no hay compromisos de pago'"
+                class="pagos-conteo tabular"
+                x-show="pagos.length && totalesPagos.cantidad > pagos.length"
+                x-text="`Mostrando ${pagos.length} de ${totalesPagos.cantidad}`"
             ></p>
             <button
-                class="empty-state__boton"
+                class="btn-texto contacts-load-more"
                 type="button"
-                @click="limpiarFiltrosPagos()"
-                x-show="chipsPagos().length"
-            >
-                Quitar filtros
-            </button>
-            <button
-                class="empty-state__boton"
-                type="button"
-                @click="abrirCompromisoNuevo()"
-                x-show="!chipsPagos().length && filtroPagos === 'pendientes'"
-            >
-                Cargar compromiso
-            </button>
+                x-show="hayMasPagos"
+                @click="cargarPagos()"
+                :disabled="cargandoPagos"
+                x-text="cargandoPagos ? 'Cargando…' : 'Cargar más compromisos'"
+            ></button>
         </div>
-        <p
-            class="pagos-conteo tabular"
-            x-show="pagos.length && totalesPagos.cantidad > pagos.length"
-            x-text="`Mostrando ${pagos.length} de ${totalesPagos.cantidad}`"
-        ></p>
-        <button
-            class="btn-texto contacts-load-more"
-            type="button"
-            x-show="hayMasPagos"
-            @click="cargarPagos()"
-            :disabled="cargandoPagos"
-            x-text="cargandoPagos ? 'Cargando…' : 'Cargar más compromisos'"
-        ></button>
     </div>
 </section>

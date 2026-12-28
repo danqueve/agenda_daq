@@ -1050,7 +1050,7 @@ details.pregunta > :last-child { margin-bottom: 14px; }
             <span class="fig__titulo">Figura 19 <span>· Pagos, vista Agenda</span></span>
             <ol class="leyenda">
                 <li data-n="1"><b>Totales</b> de lo que estás viendo: vencidos, para hoy, próximos 7 días y cobrado este mes.</li>
-                <li data-n="2"><b>Vistas:</b> Agenda (por día), Tabla y Tarjetas.</li>
+                <li data-n="2"><b>Vistas:</b> Agenda (por día), Tabla, Tarjetas y Cobradores.</li>
                 <li data-n="3"><b>Exportar CSV:</b> baja la lista filtrada para abrirla en Excel.</li>
                 <li data-n="4"><b>Estado:</b> Pendientes, Vencidos, Para hoy, Próximos, Pagados, Incumplidos, Reprogramados o Todos.</li>
                 <li data-n="5"><b>Fechas:</b> Esta semana, Próximos 15 días, Este mes, Mes pasado o Elegir…</li>
@@ -1112,8 +1112,13 @@ details.pregunta > :last-child { margin-bottom: 14px; }
         <p>Se toman los compromisos con fecha de este mes que ya llegó y se compara lo cobrado contra lo prometido. Un <b>reprogramado</b> no cuenta, porque el cliente avisó. Un <b>parcial</b> con el saldo agendado cuenta por lo que pagó; el saldo se mide en su propia fecha. Un <b>incumplido</b> sí baja el porcentaje.</p>
     </div>
 
+    <h3>Cobradores: lista y planilla para imprimir</h3>
+    <p>La vista <b>Cobradores</b> junta los compromisos por quién los cobra: primero lo que falta cobrar y después lo ya gestionado, con sus totales. Arriba elegís el período: <b>Hoy y vencidos</b>, <b>Semana y vencidos</b>, <b>Todo lo pendiente</b> o <b>Elegir…</b></p>
+    <p><span class="btn">Imprimir</span> saca la planilla de ese cobrador e <span class="btn">Imprimir todos</span>, una hoja A4 por cada uno. Trae espacio para anotar lo que cobró, observaciones y las firmas.</p>
+    <p>El cobrador es el que el cliente tiene en SAS. Para que un compromiso lo cobre otra persona: <b>Más › Editar compromiso › Quién cobra</b>. Vale solo para ese compromiso (y para su saldo o nueva fecha); el del cliente no cambia.</p>
+
     <h3>Exportar a Excel</h3>
-    <p><span class="btn">Exportar CSV</span> baja exactamente lo que estás viendo, con estas columnas: Fecha, Cliente, Celular, Concepto, Monto, Pagado, Estado, Atraso (días), Cargó, Resolvió, Fecha de registro y Nota. El archivo se abre con doble clic en Excel.</p>
+    <p><span class="btn">Exportar CSV</span> baja exactamente lo que estás viendo, con estas columnas: Fecha, Cliente, Celular, Concepto, Monto, Pagado, Estado, Atraso (días), Cobrador, Cargó, Resolvió, Fecha de registro y Nota. El archivo se abre con doble clic en Excel.</p>
 </section>
 
 <!-- 10 -->

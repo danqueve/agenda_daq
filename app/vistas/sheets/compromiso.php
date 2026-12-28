@@ -195,6 +195,32 @@ declare(strict_types=1);
                 x-show="compromisoForm.fecha_compromiso"
                 x-text="fechaLarga(compromisoForm.fecha_compromiso)"
             ></p>
+            <p class="group__header footnote">cobrador</p>
+            <div class="group form-group">
+                <label class="cell form-cell">
+                    <span class="cell__label">Quién cobra</span>
+                    <select x-model="compromisoForm.cobrador">
+                        <option
+                            value=""
+                            x-text="cobradorDelCliente() ? `${cobradorDelCliente()} (el del cliente)` : 'Sin cobrador'"
+                        ></option>
+                        <template x-for="nombre in opcionesCobrador()" :key="nombre">
+                            <option :value="nombre" :selected="nombre === compromisoForm.cobrador" x-text="nombre"></option>
+                        </template>
+                        <option value="@otro">Otro…</option>
+                    </select>
+                </label>
+                <label class="cell form-cell" x-show="compromisoForm.cobrador === '@otro'">
+                    <span class="cell__label">Nombre</span>
+                    <input
+                        x-model="compromisoForm.cobrador_otro"
+                        maxlength="100"
+                        autocomplete="off"
+                        placeholder="Nombre y apellido"
+                    >
+                </label>
+            </div>
+            <p class="group__footer footnote">Vale solo para este compromiso: no cambia el cobrador del cliente.</p>
             <p class="group__header footnote">nota</p>
             <div class="group form-group">
                 <label class="cell form-cell">
