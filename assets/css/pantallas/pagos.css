@@ -16,7 +16,7 @@
 
 /* Barra de vistas + exportar */
 .pagos-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 0; }
-.pagos-vistas { flex: 1 1 180px; max-width: 360px; margin: 0; }
+.pagos-vistas { flex: 1 1 180px; max-width: 480px; margin: 0; }
 .pagos-vistas .segmented__option { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--celda-alto-min); }
 .pagos-vistas .segmented__option svg { width: 16px; height: 16px; flex: none; }
 .pagos-vistas .pagos-vistas__tabla { display: none; }
@@ -145,6 +145,27 @@
 /* Con ancho de sobra la botonera va en la misma línea. */
 @media (min-width: 1280px) {
     .pago-fila { grid-template-columns: minmax(0, 1fr) minmax(96px, auto) 176px auto; grid-template-areas: "persona monto estado acciones"; gap: 12px; }
+}
+
+/* Cobradores: un grupo por cobrador, con su planilla para imprimir */
+.cobrador-grupo { margin-top: 12px; border: 1px solid var(--separator); border-radius: var(--radio-grupo); background: var(--bg-card); }
+.cobrador-grupo__cabecera { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
+.cobrador-grupo__titulo {
+    display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: var(--celda-alto-min); padding: 0;
+    border: 0; background: none; color: var(--label); font: inherit; text-align: left; cursor: pointer;
+}
+.cobrador-grupo__titulo svg { width: 18px; height: 18px; flex: none; color: var(--label-2); transition: transform .15s; }
+.cobrador-grupo__titulo[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.cobrador-grupo__datos { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.cobrador-grupo__datos strong { overflow-wrap: anywhere; font-size: var(--fs-headline); line-height: var(--lh-headline); }
+.cobrador-grupo__datos small { font-size: var(--fs-footnote); line-height: var(--lh-footnote); color: var(--label-2); }
+.cobrador-grupo__monto { font-size: var(--fs-headline); white-space: nowrap; }
+.cobrador-grupo__cuerpo { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-top: 1px solid var(--separator); }
+.cobrador-grupo__ayuda { margin: 0; font-size: var(--fs-footnote); line-height: var(--lh-footnote); color: var(--label-2); }
+.cobrador-grupo__subtitulo { margin: 8px 0 0; font-size: var(--fs-subhead); line-height: var(--lh-subhead); font-weight: 600; }
+@media (max-width: 599px) {
+    .cobrador-grupo__imprimir { display: none; }
+    .cobrador-grupo .pagos-csv { padding: 0 13px; }
 }
 
 /* Tabla (desde 900 px) */

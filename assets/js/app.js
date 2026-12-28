@@ -8,6 +8,7 @@ function appShell() {
         ...notasModule(),
         ...pagosModule(),
         ...pagosRapidoModule(),
+        ...cobradoresModule(),
         ...sasModule(),
         activo: 'hoy',
         badgeHoy: 0,

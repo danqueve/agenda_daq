@@ -137,6 +137,12 @@ function pagosRapidoModule() {
             this.abrirPagoResolver(pago);
         },
 
+        // "Editar compromiso": monto, fecha, concepto, cobrador y nota.
+        pagoRapidoEditar() {
+            this.sheetPagoRapido = false;
+            this.abrirCompromisoEditar(this.pagoRapido);
+        },
+
         pagoRapidoRecibido() {
             return Number(String(this.pagoRapidoForm.recibido).replace(',', '.')) || 0;
         },

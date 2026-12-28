@@ -173,6 +173,7 @@ $usuarioRol = usuario_actual_rol() ?? ROL_SUPERVISOR;
     <script src="<?= e(asset('assets/js/notas.js')) ?>"></script>
     <script src="<?= e(asset('assets/js/pagos.js')) ?>"></script>
     <script src="<?= e(asset('assets/js/pagos_rapido.js')) ?>"></script>
+    <script src="<?= e(asset('assets/js/cobradores.js')) ?>"></script>
     <script src="<?= e(asset('assets/js/sas.js')) ?>"></script>
     <script src="<?= e(asset('assets/js/app.js')) ?>"></script>
     <script src="<?= e(asset('assets/js/pwa.js')) ?>"></script>

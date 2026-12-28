@@ -24,7 +24,7 @@ function compromiso_buscar(PDO $db, int $id): ?array
     $stmt = $db->prepare(
         'SELECT ' . COMPROMISO_COLUMNAS_SQL . ', ' . COMPROMISO_SITUACION_SQL . ' AS situacion,
                 k.nombre AS contacto_nombre, k.celular AS contacto_celular, k.celular_norm AS contacto_celular_norm, k.sas_cliente_id AS contacto_sas_cliente_id,
-                k.estado AS contacto_estado, k.cobrador_nombre
+                k.estado AS contacto_estado, ' . COMPROMISO_COBRADOR_COLUMNAS_SQL . '
          FROM compromisos c INNER JOIN contactos k ON k.id = c.contacto_id
          WHERE c.id = :id'
     );
@@ -113,7 +113,7 @@ function compromiso_crear(PDO $db, array $body): never
             json_response(['ok' => false, 'error' => 'Elegí un contacto o cargá uno nuevo.'], 422);
         }
 
-        $id = compromiso_insertar($db, $contactoId, $centavos, $concepto, $fecha, $nota, null);
+        $id = compromiso_insertar($db, $contactoId, $centavos, $concepto, $fecha, $nota, null, null, compromiso_cobrador_propio($db, $body, $contactoId));
         $db->commit();
     } catch (Throwable $error) {
         if ($db->inTransaction()) {
@@ -145,6 +145,10 @@ function compromiso_editar(PDO $db, int $id, array $actual, array $body): never
     if (array_key_exists('nota', $body)) {
         $campos[] = 'nota = :nota';
         $params['nota'] = api_nullable_string($body, 'nota', 2000);
+    }
+    if (array_key_exists('cobrador_nombre', $body)) {
+        $campos[] = 'cobrador_nombre = :cobrador';
+        $params['cobrador'] = compromiso_cobrador_propio($db, $body, (int) $actual['contacto_id']);
     }
     if (array_key_exists('fecha_compromiso', $body)) {
         $fecha = compromiso_fecha_obligatoria($body, 'fecha_compromiso');
@@ -219,7 +223,7 @@ function compromiso_resolver(PDO $db, int $id, array $actual, array $body): neve
             json_response(['ok' => false, 'error' => 'Este compromiso ya fue registrado por otra persona.'], 409);
         }
         if ($nuevaFecha !== null) {
-            compromiso_insertar($db, (int) $actual['contacto_id'], $nuevoMonto, (string) $actual['concepto'], $nuevaFecha, null, $id);
+            compromiso_insertar($db, (int) $actual['contacto_id'], $nuevoMonto, (string) $actual['concepto'], $nuevaFecha, null, $id, null, $actual['cobrador_propio']);
         }
         $db->commit();
     } catch (Throwable $error) {
@@ -311,7 +315,7 @@ function compromiso_reprogramar(PDO $db, int $id, array $actual, array $body): n
             $db->rollBack();
             json_response(['ok' => false, 'error' => 'Este compromiso ya fue registrado por otra persona.'], 409);
         }
-        $nuevoId = compromiso_insertar($db, (int) $actual['contacto_id'], $nuevoMonto, (string) $actual['concepto'], $nuevaFecha, null, $id, $autor);
+        $nuevoId = compromiso_insertar($db, (int) $actual['contacto_id'], $nuevoMonto, (string) $actual['concepto'], $nuevaFecha, null, $id, $autor, $actual['cobrador_propio']);
         $db->commit();
     } catch (Throwable $error) {
         if ($db->inTransaction()) {
@@ -409,22 +413,6 @@ function compromisos_conceptos(PDO $db): never
     ]]);
 }
 
-/** Fecha YYYY-MM-DD del query string, o null si no vino. 422 si no es una fecha real. */
-function compromiso_fecha_filtro(string $clave): ?string
-{
-    $valor = api_string($_GET, $clave, 10);
-    if ($valor === '') {
-        return null;
-    }
-    $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', $valor);
-    $errores = DateTimeImmutable::getLastErrors();
-    if (!$fecha || ($errores !== false && ($errores['warning_count'] || $errores['error_count']))) {
-        json_response(['ok' => false, 'error' => "La fecha «{$clave}» no es válida."], 422);
-    }
-
-    return $fecha->format('Y-m-d');
-}
-
 /**
  * Filtros que también acotan los totales: rango de fechas y quién lo cargó.
  *
@@ -494,7 +482,7 @@ function compromisos_exportar_csv(PDO $db, string $from, array $params, string $
 {
     $stmt = $db->prepare(
         'SELECT ' . COMPROMISO_COLUMNAS_SQL . ', ' . COMPROMISO_SITUACION_SQL . ' AS situacion, '
-        . COMPROMISO_ATRASO_SQL . ' AS dias_atraso, k.nombre AS contacto_nombre, k.celular AS contacto_celular'
+        . COMPROMISO_ATRASO_SQL . ' AS dias_atraso, k.nombre AS contacto_nombre, k.celular AS contacto_celular, ' . COMPROMISO_COBRADOR_SQL . ' AS cobrador_nombre'
         . $from . ' ORDER BY ' . $orden . ' LIMIT ' . COMPROMISOS_CSV_MAXIMO
     );
     $stmt->execute($params);
@@ -511,12 +499,12 @@ function compromisos_exportar_csv(PDO $db, string $from, array $params, string $
     header('Cache-Control: no-store');
     echo "\xEF\xBB\xBF";
     $salida = fopen('php://output', 'w');
-    fputcsv($salida, ['Fecha', 'Cliente', 'Celular', 'Concepto', 'Monto', 'Pagado', 'Estado', 'Atraso (días)', 'Cargó', 'Resolvió', 'Fecha de registro', 'Nota'], ';', '"', '');
+    fputcsv($salida, ['Fecha', 'Cliente', 'Celular', 'Concepto', 'Monto', 'Pagado', 'Estado', 'Atraso (días)', 'Cobrador', 'Cargó', 'Resolvió', 'Fecha de registro', 'Nota'], ';', '"', '');
     foreach ($stmt as $f) {
         fputcsv($salida, array_map('compromiso_csv_celda', [
             $fecha($f['fecha_compromiso']), (string) $f['contacto_nombre'], (string) $f['contacto_celular'], (string) $f['concepto'],
             $monto($f['monto']), $monto($f['monto_pagado']), $estados[$f['situacion']] ?? '', (string) $f['dias_atraso'],
-            (string) $f['creado_por_nombre'], (string) $f['resuelto_por_nombre'], $fecha($f['fecha_resolucion']),
+            (string) $f['cobrador_nombre'], (string) $f['creado_por_nombre'], (string) $f['resuelto_por_nombre'], $fecha($f['fecha_resolucion']),
             str_replace(["\r", "\n"], ' ', (string) $f['nota']),
         ]), ';', '"', '');
     }
@@ -609,7 +597,7 @@ function compromisos_listar(PDO $db): never
         'SELECT ' . COMPROMISO_COLUMNAS_SQL . ', ' . COMPROMISO_SITUACION_SQL . ' AS situacion, '
         . COMPROMISO_ATRASO_SQL . ' AS dias_atraso,
                 k.nombre AS contacto_nombre, k.celular AS contacto_celular, k.celular_norm AS contacto_celular_norm, k.sas_cliente_id AS contacto_sas_cliente_id,
-                k.estado AS contacto_estado, k.cobrador_nombre' . $from . '
+                k.estado AS contacto_estado, ' . COMPROMISO_COBRADOR_COLUMNAS_SQL . $from . '
          ORDER BY ' . $ordenSql . '
          LIMIT :limite OFFSET :offset'
     );

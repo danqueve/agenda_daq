@@ -163,6 +163,7 @@ CREATE TABLE IF NOT EXISTS compromisos (
     monto_pagado DECIMAL(12,2) DEFAULT NULL,
     fecha_resolucion DATETIME DEFAULT NULL,
     nota TEXT,
+    cobrador_nombre VARCHAR(100) DEFAULT NULL, -- asignado a mano; NULL = el del contacto
     origen_id INT UNSIGNED DEFAULT NULL,
     recordatorio_enviado TINYINT(1) NOT NULL DEFAULT 0,
     ultimo_aviso_en DATETIME DEFAULT NULL,
